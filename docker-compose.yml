@@ -1,0 +1,28 @@
+# Container orchestration for the mistral-vibe dev environment.
+#
+#   docker compose build     # rebuild the image after changing ci/cd/Dockerfile
+#   docker compose up -d    # start the dev container
+#   docker compose exec dev bash
+#
+# Layout inside the container (/workspace):
+#   mistral-vibe/  <- source (this submodule, mounted read-write)
+#   build/         <- out-of-source build artifacts, survives container rebuilds
+#   cache/         <- uv / cargo / rustup caches, survives container rebuilds
+
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: ci/cd/Dockerfile
+    image: mistral-vibe-dev
+    container_name: mistral-vibe-dev
+    stdin_open: true
+    tty: true
+    working_dir: /workspace/mistral-vibe
+    volumes:
+      # Project source (the git submodule) — never baked into the image
+      - ./mistral-vibe:/workspace/mistral-vibe
+      # Out-of-source build dir, kept across builds
+      - ./build:/workspace/build
+      # Tool caches (uv, cargo, rustup), kept across rebuilds
+      - ./cache:/workspace/cache

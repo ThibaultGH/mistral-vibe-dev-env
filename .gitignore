@@ -1,0 +1,6 @@
+# Out-of-source build dir and tool caches (mounted as volumes, must not be committed)
+/build/
+/cache/
+
+# Local scratch
+/scratch/

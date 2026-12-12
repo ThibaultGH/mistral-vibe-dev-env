@@ -1,0 +1,3 @@
+[submodule "mistral-vibe"]
+	path = mistral-vibe
+	url = git@github.com:ThibaultGH/mistral-vibe.git
