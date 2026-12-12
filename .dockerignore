@@ -1,0 +1,3 @@
+# The Dockerfile copies nothing from the context — only the recipe itself is needed.
+*
+!ci/cd/Dockerfile

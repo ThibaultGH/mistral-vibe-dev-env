@@ -7,15 +7,15 @@ project repo stays clean.
 ## Layout
 
 ```
-mistral-vibe-dev-env/
+~/Projects/mistral-vibe-dev-env/   # this repo
 ├── run.sh              # build the dev image (if needed) + drop into a shell in the container
 ├── ci/cd/
 │   └── Dockerfile      # dev container recipe (Python 3.12 + uv, Rust stable + nextest, git, make)
 ├── mistral-vibe/       # git submodule -> github.com/ThibaultGH/mistral-vibe (fork, origin)
 │                      #                -> github.com/mistralai/mistral-vibe (upstream)
-├── build/              # out-of-source build dir (volume-mounted into the container, gitignored)
-├── cache/              # uv / cargo / rustup caches (volume-mounted, gitignored)
-└── scratch/            # local snippets, tests, notes — anything that must not pollute the codebase
+└── cache/              # uv cache, cargo registry, container HOME (gitignored, survives rebuilds)
+
+~/Builds/mistral-vibe/               # out-of-source build dir (cargo target, uv venv), survives rebuilds
 ```
 
 ## Usage
@@ -25,9 +25,20 @@ git clone --recurse-submodules <this repo>
 ./run.sh                # builds the image on first run, then gives a terminal in the container
 ```
 
-Inside the container, the source is at `/workspace/mistral-vibe`, build artifacts
-go to `/workspace/build` and survive image rebuilds, tool caches live in
-`/workspace/cache`.
+Inside the container, the full dev-env repo is mounted at `/workspace`: the source
+at `/workspace/mistral-vibe`, build artifacts in `/workspace/build` (the host's
+`~/Builds/mistral-vibe`), tool caches and HOME in `/workspace/cache`.
+
+The container gets explicit resources: all host threads (`--cpus=nproc`),
+half the host RAM (`--memory`), and full GPU access (`--gpus all`). GPU
+passthrough requires the
+[nvidia container toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/)
+on the host:
+
+```bash
+sudo apt install nvidia-container-toolkit
+sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker
+```
 
 Typical work (from `/workspace/mistral-vibe`):
 

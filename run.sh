@@ -2,20 +2,25 @@
 # Build the dev image if needed and drop into a shell inside the container.
 #
 # Usage:
-#   ./run.sh              # build (if missing/outdated) + interactive bash in the container
+#   ./run.sh              # build (if needed) + interactive bash in the container
 #   ./run.sh <command>    # run a one-off command instead of a shell, e.g. ./run.sh make test
 #   NO_BUILD=1 ./run.sh   # skip the image build entirely
 #
-# Layout inside the container (/workspace):
-#   mistral-vibe/  <- source (this submodule, mounted read-write)
-#   build/         <- out-of-source build artifacts, survives container rebuilds
-#   cache/         <- uv / cargo / rustup caches, survives container rebuilds
+# Mounts inside the container (/workspace):
+#   /workspace            <- the WHOLE dev-env repo (submodule, .git, cache/)
+#   /workspace/build      <- ~/Builds/mistral-vibe (out-of-source build dir of the project)
+#
+# Resources given to the container:
+#   - all host threads
+#   - half the host RAM
+#   - full GPU access (--gpus all; requires nvidia-container-toolkit on the host)
 
 set -euo pipefail
 cd "$(dirname "$0")"
 
 IMAGE=mistral-vibe-dev
 DOCKERFILE=ci/cd/Dockerfile
+BUILD_DIR="$HOME/Builds/mistral-vibe"
 
 # Build the image from the Dockerfile recipe (skip with NO_BUILD=1)
 if [[ -z "${NO_BUILD:-}" ]]; then
@@ -25,13 +30,23 @@ if [[ -z "${NO_BUILD:-}" ]]; then
         -t "$IMAGE" .
 fi
 
-mkdir -p build cache
+# Host-side dirs for the mounted volumes (created as the host user)
+mkdir -p "$BUILD_DIR" cache/home cache/cargo-registry
 
-exec docker run -it --rm \
+# Resources: half the RAM
+MEM_LIMIT="$(free -b | awk '/^Mem:/{printf "%db", $2/2}')"
+
+# Allocate a TTY only when run from an interactive terminal
+TTY_FLAG=""; [[ -t 0 ]] && TTY_FLAG="-t"
+
+exec docker run -i --rm $TTY_FLAG \
     --name mistral-vibe-dev \
-    -v "$(pwd)/mistral-vibe:/workspace/mistral-vibe" \
-    -v "$(pwd)/build:/workspace/build" \
-    -v "$(pwd)/cache:/workspace/cache" \
+    --cpus "$(nproc)" \
+    --memory "$MEM_LIMIT" \
+    --gpus all \
+    -v "$(pwd):/workspace" \
+    -v "$BUILD_DIR:/workspace/build" \
+    -v "$(pwd)/cache/cargo-registry:/usr/local/cargo/registry" \
     -w /workspace/mistral-vibe \
     "$IMAGE" \
     "${@:-bash}"
