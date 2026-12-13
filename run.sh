@@ -7,8 +7,9 @@
 #   NO_BUILD=1 ./run.sh   # skip the image build entirely
 #
 # Mounts inside the container (/workspace):
-#   /workspace            <- the WHOLE dev-env repo (submodule, .git, cache/)
-#   /workspace/build      <- ~/Builds/mistral-vibe (out-of-source build dir of the project)
+#   /workspace                      <- the WHOLE dev-env repo (submodule, .git, cache/)
+#   /workspace/build                <- ~/Builds/mistral-vibe (out-of-source build dir of the project)
+#   /workspace/cache/home/.vibe     <- host ~/.vibe (skills, rules, sessions, config)
 #
 # Resources given to the container:
 #   - all host threads
@@ -47,6 +48,7 @@ exec docker run -i --rm $TTY_FLAG \
     -v "$(pwd):/workspace" \
     -v "$BUILD_DIR:/workspace/build" \
     -v "$(pwd)/cache/cargo-registry:/usr/local/cargo/registry" \
+    -v "$HOME/.vibe:/workspace/cache/home/.vibe" \
     -w /workspace/mistral-vibe \
     "$IMAGE" \
     "${@:-bash}"

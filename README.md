@@ -27,7 +27,10 @@ git clone --recurse-submodules <this repo>
 
 Inside the container, the full dev-env repo is mounted at `/workspace`: the source
 at `/workspace/mistral-vibe`, build artifacts in `/workspace/build` (the host's
-`~/Builds/mistral-vibe`), tool caches and HOME in `/workspace/cache`.
+`~/Builds/mistral-vibe`), tool caches and HOME in `/workspace/cache`. The host's
+`~/.vibe` is mounted over the container's `~/.vibe`, so the vibe CLI running
+inside (preinstalled in the image) sees the same skills, rules, sessions and
+config as on the host.
 
 The container gets explicit resources: all host threads (`--cpus=nproc`),
 half the host RAM (`--memory`), and full GPU access (`--gpus all`). GPU
